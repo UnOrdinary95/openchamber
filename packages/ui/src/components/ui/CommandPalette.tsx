@@ -382,6 +382,14 @@ export const CommandPalette: React.FC = () => {
         onSelect: run(openArchive),
       },
       {
+        id: 'open-usage-stats',
+        secondary: true,
+        title: t('usageStats.openAction'),
+        icon: <Icon name="bar-chart" className="me-2 h-4 w-4" />,
+        searchText: t('usageStats.openAction'),
+        onSelect: run(() => useUIStore.getState().setUsageStatsPageOpen(true)),
+      },
+      {
         id: 'open-notes',
         secondary: true,
         title: t('commandPalette.item.openNotes'),
