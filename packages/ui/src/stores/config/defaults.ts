@@ -16,6 +16,9 @@ interface OpenChamberDefaults {
     chatsDefaultModel?: string;
     chatsDefaultVariant?: string;
     chatsDefaultAgent?: string;
+    btwDefaultModel?: string;
+    btwDefaultVariant?: string;
+    btwDefaultAgent?: string;
     autoCreateWorktree?: boolean;
     gitmojiEnabled?: boolean;
     defaultFileViewerPreview?: boolean;
@@ -87,6 +90,9 @@ const toOpenChamberDefaults = (data: DesktopSettings): OpenChamberDefaults => {
         chatsDefaultModel: data.chatsDefaultModel?.trim() || undefined,
         chatsDefaultVariant: data.chatsDefaultVariant?.trim() || undefined,
         chatsDefaultAgent: data.chatsDefaultAgent?.trim() || undefined,
+        btwDefaultModel: data.btwDefaultModel?.trim() || undefined,
+        btwDefaultVariant: data.btwDefaultVariant?.trim() || undefined,
+        btwDefaultAgent: data.btwDefaultAgent?.trim() || undefined,
         autoCreateWorktree: data.autoCreateWorktree,
         gitmojiEnabled: data.gitmojiEnabled,
         defaultFileViewerPreview: data.defaultFileViewerPreview,
@@ -170,6 +176,9 @@ export const createSettingsDefaults: ConfigSlice<
     | 'setChatsDefaultModel'
     | 'setChatsDefaultVariant'
     | 'setChatsDefaultAgent'
+    | 'setBtwDefaultModel'
+    | 'setBtwDefaultVariant'
+    | 'setBtwDefaultAgent'
     | 'setSettingsAutoCreateWorktree'
     | 'setSettingsGitmojiEnabled'
     | 'setSettingsDefaultFileViewerPreview'
@@ -193,6 +202,9 @@ export const createSettingsDefaults: ConfigSlice<
                 chatsDefaultModel: edited ? state.chatsDefaultModel : defaults.chatsDefaultModel,
                 chatsDefaultVariant: edited ? state.chatsDefaultVariant : defaults.chatsDefaultVariant,
                 chatsDefaultAgent: edited ? state.chatsDefaultAgent : defaults.chatsDefaultAgent,
+                btwDefaultModel: edited ? state.btwDefaultModel : defaults.btwDefaultModel,
+                btwDefaultVariant: edited ? state.btwDefaultVariant : defaults.btwDefaultVariant,
+                btwDefaultAgent: edited ? state.btwDefaultAgent : defaults.btwDefaultAgent,
                 settingsAutoCreateWorktree: defaults.autoCreateWorktree ?? false,
                 settingsGitmojiEnabled: defaults.gitmojiEnabled ?? false,
                 settingsDefaultFileViewerPreview: defaults.defaultFileViewerPreview ?? true,
@@ -260,6 +272,21 @@ export const createSettingsDefaults: ConfigSlice<
         recordOpenChamberDefaultsChange();
         set({ chatsDefaultAgent: agent });
         applyChatsDefaultsToDraft(set, get);
+    },
+
+    setBtwDefaultModel: (model: string | undefined) => {
+        recordOpenChamberDefaultsChange();
+        set({ btwDefaultModel: model });
+    },
+
+    setBtwDefaultVariant: (variant: string | undefined) => {
+        recordOpenChamberDefaultsChange();
+        set({ btwDefaultVariant: variant });
+    },
+
+    setBtwDefaultAgent: (agent: string | undefined) => {
+        recordOpenChamberDefaultsChange();
+        set({ btwDefaultAgent: agent });
     },
 
     setSettingsAutoCreateWorktree: (enabled: boolean) => {

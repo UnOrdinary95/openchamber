@@ -96,6 +96,20 @@ describe('settings normalization runtime - symlink resolution', () => {
       expect(result[1].defaultVariant).toBe(undefined);
     });
 
+    it('keeps the /btw defaults of a project and drops a thinking level without its model', () => {
+      const runtime = createTestRuntime({
+        canonicalPathOf: (p) => p,
+        path: { resolve: (p) => p, sep: '/', dirname: (p) => p.split('/').slice(0, -1).join('/') || '/' },
+      });
+
+      const result = runtime.sanitizeProjects([
+        { id: 'proj1', path: '/a', btwDefaultAgent: ' build ', btwDefaultModel: 'openai/gpt-6', btwDefaultVariant: 'high' },
+        { id: 'proj2', path: '/b', btwDefaultModel: 'no-slash', btwDefaultVariant: 'high' },
+      ]);
+      expect([result[0].btwDefaultAgent, result[0].btwDefaultModel, result[0].btwDefaultVariant]).toEqual(['build', 'openai/gpt-6', 'high']);
+      expect([result[1].btwDefaultModel, result[1].btwDefaultVariant]).toEqual([undefined, undefined]);
+    });
+
     it('keeps a project default agent', () => {
       const runtime = createTestRuntime({
         canonicalPathOf: (p) => p,

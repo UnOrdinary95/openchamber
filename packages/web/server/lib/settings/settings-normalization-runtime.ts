@@ -34,6 +34,9 @@ export interface SettingsProject {
   defaultAgent?: string;
   defaultModel?: string;
   defaultVariant?: string;
+  btwDefaultAgent?: string;
+  btwDefaultModel?: string;
+  btwDefaultVariant?: string;
   addedAt?: number;
   lastOpenedAt?: number;
   sidebarCollapsed?: boolean;
@@ -207,6 +210,9 @@ export const createSettingsNormalizationRuntime = (dependencies: SettingsNormali
       const defaultAgent = isString(candidate.defaultAgent) ? candidate.defaultAgent.trim() : '';
       const defaultModel = isString(candidate.defaultModel) ? candidate.defaultModel.trim() : '';
       const defaultVariant = isString(candidate.defaultVariant) ? candidate.defaultVariant.trim() : '';
+      const btwDefaultAgent = isString(candidate.btwDefaultAgent) ? candidate.btwDefaultAgent.trim() : '';
+      const btwDefaultModel = isString(candidate.btwDefaultModel) ? candidate.btwDefaultModel.trim() : '';
+      const btwDefaultVariant = isString(candidate.btwDefaultVariant) ? candidate.btwDefaultVariant.trim() : '';
       const addedAt = Number.isFinite(candidate.addedAt) ? Number(candidate.addedAt) : null;
       const lastOpenedAt = Number.isFinite(candidate.lastOpenedAt)
         ? Number(candidate.lastOpenedAt)
@@ -230,6 +236,9 @@ export const createSettingsNormalizationRuntime = (dependencies: SettingsNormali
       if (defaultAgent) project.defaultAgent = defaultAgent;
       if (defaultModel && defaultModel.includes('/')) project.defaultModel = defaultModel;
       if (defaultModel && defaultModel.includes('/') && defaultVariant) project.defaultVariant = defaultVariant;
+      if (btwDefaultAgent) project.btwDefaultAgent = btwDefaultAgent;
+      if (btwDefaultModel && btwDefaultModel.includes('/')) project.btwDefaultModel = btwDefaultModel;
+      if (btwDefaultModel && btwDefaultModel.includes('/') && btwDefaultVariant) project.btwDefaultVariant = btwDefaultVariant;
       if (isFiniteNumber(addedAt) && addedAt >= 0) project.addedAt = addedAt;
       if (isFiniteNumber(lastOpenedAt) && lastOpenedAt >= 0) project.lastOpenedAt = lastOpenedAt;
 

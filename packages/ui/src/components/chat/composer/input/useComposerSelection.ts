@@ -5,6 +5,7 @@ import React from 'react';
 import { resolveModelMetadata, selectConfigAgentsForDirectory, useConfigStore } from '@/stores/useConfigStore';
 import { filterVisibleAgents } from '@/stores/useAgentsStore';
 import { useContextStore } from '@/stores/contextStore';
+import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { useSelectionStore } from '@/sync/selection-store';
 import { useSessionSelector } from '@/sync/sync-context';
@@ -17,6 +18,7 @@ import { useComposerFollowsSpace } from '@/lib/spaces/useComposerFollowsSpace';
 import { AUTO_PROVIDER_ID } from '@/lib/routing/autoModel';
 import { useKeybinds } from '@/hooks/useKeybind';
 import { getNextFavoriteModel } from '@/lib/modelRefs';
+import { readBtwDefaults } from '@/stores/config/projectDefaults';
 import { modelVariantNames, nextThinkingVariant } from '@/lib/modelVariants';
 
 const selectRecordedAgent = (session: Session | undefined) => session?.agent?.trim() || undefined;
@@ -109,7 +111,18 @@ export function useComposerSelection({
         ? pinnedComposerSelection.variant
         : currentVariantSelection.override === null ? null : currentVariantSelection.override ?? configVariant;
 
+    const btwDefaultsLoaded = useConfigStore((state) => state.settingsDefaultsLoaded);
+    const globalBtwDefaultAgent = useConfigStore((state) => state.btwDefaultAgent);
+    const globalBtwDefaultModel = useConfigStore((state) => state.btwDefaultModel);
+    const globalBtwDefaultVariant = useConfigStore((state) => state.btwDefaultVariant);
+    const projects = useProjectsStore((state) => state.projects);
+    const btwDefaults = React.useMemo(
+        () => readBtwDefaults(btwDirectory ?? currentDirectory),
+        [btwDirectory, currentDirectory, globalBtwDefaultAgent, globalBtwDefaultModel, globalBtwDefaultVariant, projects],
+    );
+
     const effectiveBtwSelection = React.useMemo(() => resolveBtwSelection({
+        defaults: btwDefaults,
         agents,
         savedAgent: btwAgentSelection,
         isModelAvailable: btwModelAvailability(usableProviders, autoReady && spaceOfferAllows(spaceOffer, AUTO_PROVIDER_ID)),
@@ -117,7 +130,7 @@ export function useComposerSelection({
         savedVariant: btwSavedVariant,
         composerModel: currentProviderId && currentModelId ? { providerId: currentProviderId, modelId: currentModelId } : null,
         composerVariant: btwComposerVariant,
-    }), [agents, autoReady, btwAgentSelection, btwComposerVariant, btwModelSelection, btwSavedVariant, currentModelId, currentProviderId, spaceOffer, usableProviders]);
+    }), [agents, autoReady, btwDefaults, btwAgentSelection, btwComposerVariant, btwModelSelection, btwSavedVariant, currentModelId, currentProviderId, spaceOffer, usableProviders]);
 
     const promptSessionId = isBtwActive ? btwSessionId : currentSessionId;
     const promptDirectory = (isBtwActive ? btwDirectory : null) ?? currentSessionDirectoryForSync ?? currentDirectory;
@@ -142,14 +155,14 @@ export function useComposerSelection({
 
     React.useEffect(() => {
         const { model, agent, variant } = effectiveBtwSelection;
-        if (!isBtwActive || !btwComposerSessionId || !model || !agent) return;
+        if (!isBtwActive || !btwComposerSessionId || !model || !agent || !btwDefaultsLoaded) return;
         const selections = useSelectionStore.getState();
         if (selections.getSessionModelSelection(btwComposerSessionId)) return;
         selections.saveSessionAgentSelection(btwComposerSessionId, agent);
         selections.saveSessionModelSelection(btwComposerSessionId, model.providerId, model.modelId);
         selections.saveAgentModelForSession(btwComposerSessionId, agent, model.providerId, model.modelId);
         selections.saveAgentModelVariantForSession(btwComposerSessionId, agent, model.providerId, model.modelId, variant);
-    }, [btwComposerSessionId, effectiveBtwSelection, isBtwActive]);
+    }, [btwComposerSessionId, btwDefaultsLoaded, effectiveBtwSelection, isBtwActive]);
 
     const [btwModelSelectorOpen, setBtwModelSelectorOpen] = React.useState(false);
 

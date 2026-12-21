@@ -7,6 +7,7 @@ import { installHookTestDom } from '@/components/session/sidebar/test-utils/test
 import { useProjectIdentityForm, type ProjectIdentitySaveData } from './useProjectIdentityForm';
 import { useProjectIdentityAutoSave } from './useProjectIdentityAutoSave';
 import { useProjectsStore } from '@/stores/useProjectsStore';
+import { applyProjectMeta } from '@/stores/project-records';
 
 const project = (id: string, label: string, extra: Partial<ProjectEntry> = {}): ProjectEntry => ({ id, path: `/repo/${id}`, label, ...extra });
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -94,6 +95,40 @@ describe('useProjectIdentityAutoSave', () => {
       expect(saves.map((save) => [save.label, save.defaultVariant])).toEqual([['App renamed', 'low']]);
       expect(capture.form?.name).toBe('App renamed');
       expect(capture.form?.defaultVariant).toBe('low');
+    } finally {
+      await act(async () => root.unmount());
+      dom.restore();
+    }
+  });
+
+  test('keeps a /btw default model after it is saved and the store returns the project', async () => {
+    const dom = installHookTestDom();
+    const root = createRoot(dom.container);
+    const saves: ProjectIdentitySaveData[] = [];
+    type Capture = { form?: ReturnType<typeof useProjectIdentityForm> };
+    const capture: Capture = {};
+    const Harness = () => {
+      const [entry, setEntry] = React.useState(() => project('app', 'App'));
+      capture.form = useProjectIdentityForm(entry);
+      const onSave = React.useCallback(async (data: ProjectIdentitySaveData) => {
+        saves.push(data);
+        setEntry((current) => applyProjectMeta(current, data));
+      }, []);
+      useProjectIdentityAutoSave(capture.form, onSave);
+      return null;
+    };
+    try {
+      await act(async () => root.render(React.createElement(I18nProvider, null, React.createElement(Harness))));
+      await act(async () => {
+        capture.form?.handleBtwDefaultModelChange('openai', 'gpt-6');
+        capture.form?.setBtwDefaultAgent('Readonly');
+      });
+      await act(async () => { await wait(700); });
+      await act(async () => { await wait(700); });
+
+      expect(saves.map((save) => [save.btwDefaultModel, save.btwDefaultAgent])).toEqual([['openai/gpt-6', 'Readonly']]);
+      expect(capture.form?.parsedBtwDefaultModel).toEqual({ providerId: 'openai', modelId: 'gpt-6' });
+      expect(capture.form?.btwDefaultAgent).toBe('Readonly');
     } finally {
       await act(async () => root.unmount());
       dom.restore();

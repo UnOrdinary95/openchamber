@@ -38,6 +38,9 @@ export const createInitialConfigState: ConfigSlice<
     | 'chatsDefaultModel'
     | 'chatsDefaultVariant'
     | 'chatsDefaultAgent'
+    | 'btwDefaultModel'
+    | 'btwDefaultVariant'
+    | 'btwDefaultAgent'
     | 'opencodeDefaultAgent'
     | 'opencodeDefaultModel'
     | 'settingsAutoCreateWorktree'
@@ -81,6 +84,9 @@ export const createInitialConfigState: ConfigSlice<
     chatsDefaultModel: undefined,
     chatsDefaultVariant: undefined,
     chatsDefaultAgent: undefined,
+    btwDefaultModel: undefined,
+    btwDefaultVariant: undefined,
+    btwDefaultAgent: undefined,
     opencodeDefaultAgent: undefined,
     opencodeDefaultModel: undefined,
     settingsAutoCreateWorktree: false,

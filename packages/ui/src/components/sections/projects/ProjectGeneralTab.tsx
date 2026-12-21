@@ -77,6 +77,39 @@ const ChatDefaultsSection: React.FC<{ form: ProjectIdentityFormState }> = ({ for
   );
 };
 
+const BtwDefaultsSection: React.FC<{ form: ProjectIdentityFormState }> = ({ form }) => {
+  const { t } = useI18n();
+  if (!form.project) return null;
+
+  return (
+    <SettingsSection
+      title={t('settings.projects.page.section.btwDefaults')}
+      info={t('settings.projects.page.section.btwDefaultsDescription')}
+      contentClassName="space-y-0"
+    >
+      <SettingsFieldRow settingsItem="projects.btw-default-agent" label={t('settings.projects.page.field.btwAgent')}>
+        <AgentSelector
+          directory={form.project.path}
+          agentName={form.btwDefaultAgent || ''}
+          onChange={(agentName) => form.setBtwDefaultAgent(agentName || undefined)}
+          filter={(agent) => isPrimaryMode(agent.mode)}
+        />
+      </SettingsFieldRow>
+
+      <SettingsFieldRow settingsItem="projects.btw-default-model" label={t('settings.projects.page.field.btwModel')}>
+        <ModelSelector
+          directory={form.project.path}
+          providerId={form.parsedBtwDefaultModel.providerId}
+          modelId={form.parsedBtwDefaultModel.modelId}
+          onChange={form.handleBtwDefaultModelChange}
+          variant={form.btwDefaultVariant}
+          onVariantChange={form.setBtwDefaultVariant}
+        />
+      </SettingsFieldRow>
+    </SettingsSection>
+  );
+};
+
 const TeamFileSection: React.FC<{ projectRef: ProjectRef; setupState: ProjectSetupState }> = ({ projectRef, setupState }) => {
   const { t } = useI18n();
   const { load, reload } = setupState;
@@ -235,6 +268,7 @@ export const ProjectGeneralTab: React.FC<{
 }> = ({ form, projectRef, setupState }) => (
   <>
     <ChatDefaultsSection form={form} />
+    <BtwDefaultsSection form={form} />
     {isVSCodeRuntime() ? null : <ProjectRepositorySection projectRef={projectRef} />}
     {isVSCodeRuntime() ? null : <NotesTodosSection projectRef={projectRef} setupState={setupState} />}
     <TeamFileSection projectRef={projectRef} setupState={setupState} />

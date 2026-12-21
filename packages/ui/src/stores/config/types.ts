@@ -97,6 +97,9 @@ export interface ConfigStore {
     chatsDefaultModel: string | undefined;
     chatsDefaultVariant: string | undefined;
     chatsDefaultAgent: string | undefined;
+    btwDefaultModel: string | undefined;
+    btwDefaultVariant: string | undefined;
+    btwDefaultAgent: string | undefined;
     opencodeDefaultAgent: string | undefined;
     opencodeDefaultModel: string | undefined;
     settingsAutoCreateWorktree: boolean;
@@ -208,6 +211,9 @@ export interface ConfigStore {
     setChatsDefaultModel: (model: string | undefined) => void;
     setChatsDefaultVariant: (variant: string | undefined) => void;
     setChatsDefaultAgent: (agent: string | undefined) => void;
+    setBtwDefaultModel: (model: string | undefined) => void;
+    setBtwDefaultVariant: (variant: string | undefined) => void;
+    setBtwDefaultAgent: (agent: string | undefined) => void;
     setSettingsAutoCreateWorktree: (enabled: boolean) => void;
     setSettingsGitmojiEnabled: (enabled: boolean) => void;
     setSettingsDefaultFileViewerPreview: (enabled: boolean) => void;

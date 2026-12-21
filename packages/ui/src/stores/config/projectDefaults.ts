@@ -3,6 +3,8 @@ import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useConfigStore } from '../useConfigStore';
 import { normalizeConfigPath, toDirectoryKey } from './directories';
+import { parseModelIdentifier } from '@/lib/modelIdentifier';
+import type { BtwDefault } from '@/stores/useBtwStore';
 import { normalizeOptionalString } from './selectionResolution';
 import { resolveProjectDirectory } from './worktreeProjects';
 
@@ -51,4 +53,26 @@ const readProjectDefaults = (configDirectory: string): ProjectDefaults => {
         projectDefaultModel: normalizeOptionalString(project?.defaultModel),
         projectDefaultVariant: normalizeOptionalString(project?.defaultVariant),
     };
+};
+
+const toBtwDefault = (agent: string | undefined, model: string | undefined, variant: string | undefined): BtwDefault => {
+    const parsed = parseModelIdentifier(normalizeOptionalString(model));
+    return {
+        agent: normalizeOptionalString(agent),
+        model: parsed,
+        variant: parsed ? normalizeOptionalString(variant) : undefined,
+    };
+};
+
+export const readBtwDefaults = (directory: string | null | undefined): BtwDefault[] => {
+    const { btwDefaultAgent, btwDefaultModel, btwDefaultVariant } = useConfigStore.getState();
+    const result: BtwDefault[] = [];
+    const configDirectory = normalizeConfigPath(directory);
+    if (configDirectory && !isChatDirectoryPath(configDirectory)) {
+        const projectDirectory = resolveProjectDirectory(configDirectory);
+        const project = useProjectsStore.getState().projects.find((entry) => normalizeConfigPath(entry.path) === projectDirectory);
+        if (project) result.push(toBtwDefault(project.btwDefaultAgent, project.btwDefaultModel, project.btwDefaultVariant));
+    }
+    result.push(toBtwDefault(btwDefaultAgent, btwDefaultModel, btwDefaultVariant));
+    return result;
 };

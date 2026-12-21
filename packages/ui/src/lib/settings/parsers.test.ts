@@ -37,4 +37,18 @@ describe('parseProjects', () => {
     ]);
     expect(parseProjects(parsed, { projects: parsed })).toEqual(parsed);
   });
+
+  test('keeps per-project /btw defaults across a settings round trip', () => {
+    const projects = [
+      { path: '/repo/app', btwDefaultAgent: ' build ', btwDefaultModel: 'openai/gpt-6', btwDefaultVariant: 'high' },
+      { path: '/repo/lib', btwDefaultAgent: ' ', btwDefaultModel: 7 },
+    ];
+    const parsed = parseProjects(projects, { projects });
+
+    expect(parsed?.map((project) => [project.path, project.btwDefaultAgent, project.btwDefaultModel, project.btwDefaultVariant])).toEqual([
+      ['/repo/app', 'build', 'openai/gpt-6', 'high'],
+      ['/repo/lib', undefined, undefined, undefined],
+    ]);
+    expect(parseProjects(parsed, { projects: parsed })).toEqual(parsed);
+  });
 });

@@ -814,6 +814,15 @@
     "chatsDefaultAgent": {
       "scope": "profile"
     },
+    "btwDefaultModel": {
+      "scope": "profile"
+    },
+    "btwDefaultVariant": {
+      "scope": "profile"
+    },
+    "btwDefaultAgent": {
+      "scope": "profile"
+    },
     "smallModelUseDefault": {
       "scope": "profile"
     },

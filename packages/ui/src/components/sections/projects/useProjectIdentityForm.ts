@@ -26,11 +26,14 @@ export type ProjectIdentitySaveData = {
   defaultAgent: string | null;
   defaultModel: string | null;
   defaultVariant: string | null;
+  btwDefaultAgent: string | null;
+  btwDefaultModel: string | null;
+  btwDefaultVariant: string | null;
 };
 
 type EditableProject = Pick<
   ProjectEntry,
-  'id' | 'label' | 'icon' | 'color' | 'iconBackground' | 'defaultAgent' | 'defaultModel' | 'defaultVariant' | 'iconImage' | 'path'
+  'id' | 'label' | 'icon' | 'color' | 'iconBackground' | 'defaultAgent' | 'defaultModel' | 'defaultVariant' | 'btwDefaultAgent' | 'btwDefaultModel' | 'btwDefaultVariant' | 'iconImage' | 'path'
 >;
 
 type ProjectIdentity = {
@@ -41,9 +44,12 @@ type ProjectIdentity = {
   defaultAgent: string | undefined;
   defaultModel: string | undefined;
   defaultVariant: string | undefined;
+  btwDefaultAgent: string | undefined;
+  btwDefaultModel: string | undefined;
+  btwDefaultVariant: string | undefined;
 };
 
-const EMPTY_IDENTITY: ProjectIdentity = { label: '', icon: null, color: null, iconBackground: null, defaultAgent: undefined, defaultModel: undefined, defaultVariant: undefined };
+const EMPTY_IDENTITY: ProjectIdentity = { label: '', icon: null, color: null, iconBackground: null, defaultAgent: undefined, defaultModel: undefined, defaultVariant: undefined, btwDefaultAgent: undefined, btwDefaultModel: undefined, btwDefaultVariant: undefined };
 
 const identityOf = (project: EditableProject): ProjectIdentity => ({
   label: project.label ?? '',
@@ -53,6 +59,9 @@ const identityOf = (project: EditableProject): ProjectIdentity => ({
   defaultAgent: project.defaultAgent,
   defaultModel: project.defaultModel,
   defaultVariant: project.defaultVariant,
+  btwDefaultAgent: project.btwDefaultAgent,
+  btwDefaultModel: project.btwDefaultModel,
+  btwDefaultVariant: project.btwDefaultVariant,
 });
 
 const sameIdentity = (left: ProjectIdentity, right: ProjectIdentity): boolean => (
@@ -63,6 +72,9 @@ const sameIdentity = (left: ProjectIdentity, right: ProjectIdentity): boolean =>
   && left.defaultAgent === right.defaultAgent
   && left.defaultModel === right.defaultModel
   && left.defaultVariant === right.defaultVariant
+  && left.btwDefaultAgent === right.btwDefaultAgent
+  && left.btwDefaultModel === right.btwDefaultModel
+  && left.btwDefaultVariant === right.btwDefaultVariant
 );
 
 export const useProjectIdentityForm = (project: EditableProject | null) => {
@@ -81,6 +93,9 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
   const [defaultAgent, setDefaultAgent] = React.useState<string | undefined>(undefined);
   const [defaultModel, setDefaultModel] = React.useState<string | undefined>(undefined);
   const [defaultVariant, setDefaultVariant] = React.useState<string | undefined>(undefined);
+  const [btwDefaultAgent, setBtwDefaultAgent] = React.useState<string | undefined>(undefined);
+  const [btwDefaultModel, setBtwDefaultModel] = React.useState<string | undefined>(undefined);
+  const [btwDefaultVariant, setBtwDefaultVariant] = React.useState<string | undefined>(undefined);
   const [isUploadingIcon, setIsUploadingIcon] = React.useState(false);
   const [isRemovingCustomIcon, setIsRemovingCustomIcon] = React.useState(false);
   const [isDiscoveringIcon, setIsDiscoveringIcon] = React.useState(false);
@@ -103,7 +118,7 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
   const projectId = project?.id ?? null;
 
   const formIdentityRef = React.useRef<ProjectIdentity>(EMPTY_IDENTITY);
-  formIdentityRef.current = { label: name, icon, color, iconBackground, defaultAgent, defaultModel, defaultVariant };
+  formIdentityRef.current = { label: name, icon, color, iconBackground, defaultAgent, defaultModel, defaultVariant, btwDefaultAgent, btwDefaultModel, btwDefaultVariant };
   const seededRef = React.useRef<{ projectId: string | null; identity: ProjectIdentity }>({ projectId: null, identity: EMPTY_IDENTITY });
 
   React.useEffect(() => {
@@ -116,6 +131,9 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
       setDefaultAgent(undefined);
       setDefaultModel(undefined);
       setDefaultVariant(undefined);
+      setBtwDefaultAgent(undefined);
+      setBtwDefaultModel(undefined);
+      setBtwDefaultVariant(undefined);
       return;
     }
     const incoming = identityOf(project);
@@ -138,6 +156,9 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
     setDefaultAgent(incoming.defaultAgent);
     setDefaultModel(incoming.defaultModel);
     setDefaultVariant(incoming.defaultVariant);
+    setBtwDefaultAgent(incoming.btwDefaultAgent);
+    setBtwDefaultModel(incoming.btwDefaultModel);
+    setBtwDefaultVariant(incoming.btwDefaultVariant);
     if (switchedProject) {
       setPendingRemoveImageIcon(false);
       clearPendingUploadIcon();
@@ -156,6 +177,11 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
     return parsed ?? { providerId: '', modelId: '' };
   }, [defaultModel]);
 
+  const parsedBtwDefaultModel = React.useMemo((): ParsedModelIdentifier => {
+    const parsed = parseModelIdentifier(btwDefaultModel);
+    return parsed ?? { providerId: '', modelId: '' };
+  }, [btwDefaultModel]);
+
   const hasStoredImageIcon = Boolean(project?.iconImage);
   const hasPendingUploadImageIcon = Boolean(pendingUploadIconFile && pendingUploadIconPreviewUrl);
   const hasCustomIcon = project?.iconImage?.source === 'custom';
@@ -172,6 +198,9 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
     || (defaultAgent ?? undefined) !== (project?.defaultAgent ?? undefined)
     || (defaultModel ?? undefined) !== (project?.defaultModel ?? undefined)
     || (defaultVariant ?? undefined) !== (project?.defaultVariant ?? undefined)
+    || (btwDefaultAgent ?? undefined) !== (project?.btwDefaultAgent ?? undefined)
+    || (btwDefaultModel ?? undefined) !== (project?.btwDefaultModel ?? undefined)
+    || (btwDefaultVariant ?? undefined) !== (project?.btwDefaultVariant ?? undefined)
     || pendingRemoveImageIcon
     || Boolean(pendingUploadIconFile)
   );
@@ -179,6 +208,11 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
   const handleDefaultModelChange = React.useCallback((providerId: string, modelId: string) => {
     setDefaultModel(providerId && modelId ? `${providerId}/${modelId}` : undefined);
     setDefaultVariant(undefined);
+  }, []);
+
+  const handleBtwDefaultModelChange = React.useCallback((providerId: string, modelId: string) => {
+    setBtwDefaultModel(providerId && modelId ? `${providerId}/${modelId}` : undefined);
+    setBtwDefaultVariant(undefined);
   }, []);
 
   const handleDefaultVariantChange = React.useCallback((variant: string | undefined) => {
@@ -315,6 +349,9 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
       defaultAgent: defaultAgent ?? null,
       defaultModel: defaultModel ?? null,
       defaultVariant: defaultModel ? defaultVariant ?? null : null,
+      btwDefaultAgent: btwDefaultAgent ?? null,
+      btwDefaultModel: btwDefaultModel ?? null,
+      btwDefaultVariant: btwDefaultModel ? btwDefaultVariant ?? null : null,
     };
   }, [
     clearPendingUploadIcon,
@@ -322,6 +359,9 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
     defaultAgent,
     defaultModel,
     defaultVariant,
+    btwDefaultAgent,
+    btwDefaultModel,
+    btwDefaultVariant,
     icon,
     iconBackground,
     name,
@@ -354,6 +394,12 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
     parsedDefaultModel,
     handleDefaultModelChange,
     handleDefaultVariantChange,
+    btwDefaultAgent,
+    setBtwDefaultAgent,
+    btwDefaultVariant,
+    parsedBtwDefaultModel,
+    handleBtwDefaultModelChange,
+    setBtwDefaultVariant,
     isUploadingIcon,
     isRemovingCustomIcon,
     isDiscoveringIcon,

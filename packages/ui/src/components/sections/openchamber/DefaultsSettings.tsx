@@ -50,6 +50,9 @@ export const DefaultsSettings: React.FC = () => {
   const setChatsDefaultModel = useConfigStore((state) => state.setChatsDefaultModel);
   const setChatsDefaultVariant = useConfigStore((state) => state.setChatsDefaultVariant);
   const setChatsDefaultAgent = useConfigStore((state) => state.setChatsDefaultAgent);
+  const setBtwDefaultModel = useConfigStore((state) => state.setBtwDefaultModel);
+  const setBtwDefaultVariant = useConfigStore((state) => state.setBtwDefaultVariant);
+  const setBtwDefaultAgent = useConfigStore((state) => state.setBtwDefaultAgent);
   const chatDraftOpen = useSessionUIStore((state) => (
     !state.currentSessionId && Boolean(state.newSessionDraft?.open) && state.newSessionDraft?.target === 'chat'
   ));
@@ -100,11 +103,18 @@ export const DefaultsSettings: React.FC = () => {
   const [chatsModel, setChatsModel] = React.useState<string | undefined>();
   const [chatsVariant, setChatsVariant] = React.useState<string | undefined>();
   const [chatsAgent, setChatsAgent] = React.useState<string | undefined>();
+  const [btwModel, setBtwModel] = React.useState<string | undefined>();
+  const [btwVariant, setBtwVariant] = React.useState<string | undefined>();
+  const [btwAgent, setBtwAgent] = React.useState<string | undefined>();
   const [isLoading, setIsLoading] = React.useState(true);
 
   const parsedModel = React.useMemo(() => getDisplayModel(defaultModel), [defaultModel]);
   const defaultModelMissing = useConfigStore((state) => (
     selectIsModelMissingFromCatalog(state, undefined, parsedModel.providerId, parsedModel.modelId)
+  ));
+  const parsedBtwModel = React.useMemo(() => getDisplayModel(btwModel), [btwModel]);
+  const btwModelMissing = useConfigStore((state) => (
+    selectIsModelMissingFromCatalog(state, undefined, parsedBtwModel.providerId, parsedBtwModel.modelId)
   ));
   const parsedChatsModel = React.useMemo(() => getDisplayModel(chatsModel), [chatsModel]);
   const chatsModelNote = useConfigStore((state) => {
@@ -130,6 +140,9 @@ export const DefaultsSettings: React.FC = () => {
           setChatsModel(data.chatsDefaultModel?.trim() || undefined);
           setChatsVariant(data.chatsDefaultVariant?.trim() || undefined);
           setChatsAgent(data.chatsDefaultAgent?.trim() || undefined);
+          setBtwModel(data.btwDefaultModel?.trim() || undefined);
+          setBtwVariant(data.btwDefaultVariant?.trim() || undefined);
+          setBtwAgent(data.btwDefaultAgent?.trim() || undefined);
           if (data.smallModelUseDefault !== undefined) setSmallModelUseDefault(data.smallModelUseDefault);
           const smallOverride = data.smallModelOverride?.trim();
           if (smallOverride) {
@@ -271,6 +284,49 @@ export const DefaultsSettings: React.FC = () => {
       }
     },
     [setChatsDefaultAgent]
+  );
+
+  const handleBtwModelChange = React.useCallback(
+    async (providerId: string, modelId: string) => {
+      const newValue = providerId && modelId ? `${providerId}/${modelId}` : undefined;
+      setBtwModel(newValue);
+      setBtwVariant(undefined);
+      setBtwDefaultVariant(undefined);
+      setBtwDefaultModel(newValue);
+      try {
+        await updateDesktopSettings({ btwDefaultModel: newValue ?? '', btwDefaultVariant: '' });
+      } catch (error) {
+        console.warn('Failed to save /btw default model:', error);
+      }
+    },
+    [setBtwDefaultModel, setBtwDefaultVariant]
+  );
+
+  const handleBtwVariantChange = React.useCallback(
+    async (newValue: string | undefined) => {
+      setBtwVariant(newValue);
+      setBtwDefaultVariant(newValue);
+      try {
+        await updateDesktopSettings({ btwDefaultVariant: newValue ?? '' });
+      } catch (error) {
+        console.warn('Failed to save /btw default variant:', error);
+      }
+    },
+    [setBtwDefaultVariant]
+  );
+
+  const handleBtwAgentChange = React.useCallback(
+    async (agentName: string) => {
+      const newValue = agentName || undefined;
+      setBtwAgent(newValue);
+      setBtwDefaultAgent(newValue);
+      try {
+        await updateDesktopSettings({ btwDefaultAgent: newValue ?? '' });
+      } catch (error) {
+        console.warn('Failed to save /btw default agent:', error);
+      }
+    },
+    [setBtwDefaultAgent]
   );
 
   const handleSmallModelUseDefaultChange = React.useCallback(
@@ -453,6 +509,43 @@ export const DefaultsSettings: React.FC = () => {
                 directory={chatsRoot}
                 agentName={chatsAgent || ''}
                 onChange={handleChatsAgentChange}
+                filter={(agent) => isPrimaryMode(agent.mode)}
+              />
+            </SettingsFieldRow>
+          </div>
+        </SettingsSection>
+      )}
+
+      {isVSCode ? null : (
+        <SettingsSection
+          title={t('settings.openchamber.defaults.btwTitle')}
+          info={t('settings.openchamber.defaults.btwInfo')}
+        >
+          <div>
+            <SettingsFieldRow
+              settingsItem="sessions.btw-default-model"
+              label={t('settings.openchamber.defaults.field.model')}
+              description={btwModelMissing
+                ? <span className="text-[var(--status-warning)]">{t('settings.openchamber.defaults.field.modelUnavailable')}</span>
+                : undefined}
+            >
+              <ModelSelector
+                providerId={parsedBtwModel.providerId}
+                modelId={parsedBtwModel.modelId}
+                onChange={handleBtwModelChange}
+                variant={btwVariant}
+                onVariantChange={handleBtwVariantChange}
+                offerAuto
+              />
+            </SettingsFieldRow>
+
+            <SettingsFieldRow
+              settingsItem="sessions.btw-default-agent"
+              label={t('settings.openchamber.defaults.field.agent')}
+            >
+              <AgentSelector
+                agentName={btwAgent || ''}
+                onChange={handleBtwAgentChange}
                 filter={(agent) => isPrimaryMode(agent.mode)}
               />
             </SettingsFieldRow>

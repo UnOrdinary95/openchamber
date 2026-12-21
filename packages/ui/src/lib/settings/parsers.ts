@@ -361,6 +361,9 @@ const projectEntrySchema = z.object({
   defaultModel: nonEmptyTrimmed.optional().catch(undefined),
   defaultAgent: nonEmptyTrimmed.optional().catch(undefined),
   defaultVariant: nonEmptyTrimmed.optional().catch(undefined),
+  btwDefaultModel: nonEmptyTrimmed.optional().catch(undefined),
+  btwDefaultAgent: nonEmptyTrimmed.optional().catch(undefined),
+  btwDefaultVariant: nonEmptyTrimmed.optional().catch(undefined),
 });
 
 export const parseProjects = fromSchema(
@@ -391,6 +394,9 @@ export const parseProjects = fromSchema(
       if (parsed.data.defaultModel) project.defaultModel = parsed.data.defaultModel;
       if (parsed.data.defaultAgent) project.defaultAgent = parsed.data.defaultAgent;
       if (parsed.data.defaultVariant) project.defaultVariant = parsed.data.defaultVariant;
+      if (parsed.data.btwDefaultModel) project.btwDefaultModel = parsed.data.btwDefaultModel;
+      if (parsed.data.btwDefaultAgent) project.btwDefaultAgent = parsed.data.btwDefaultAgent;
+      if (parsed.data.btwDefaultVariant) project.btwDefaultVariant = parsed.data.btwDefaultVariant;
       if (parsed.data.sidebarCollapsed !== undefined) project.sidebarCollapsed = parsed.data.sidebarCollapsed;
       result.push(project);
     }
