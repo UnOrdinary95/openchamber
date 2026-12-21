@@ -85,6 +85,15 @@ export const sanitizeProjectRecords = (
         project.defaultVariant = candidate.defaultVariant.trim();
       }
     }
+    const btwDefaultAgent = parseNonEmptyTrimmedString(candidate.btwDefaultAgent, {});
+    if (btwDefaultAgent) project.btwDefaultAgent = btwDefaultAgent;
+    const btwDefaultModel = normalizeDefaultModel(candidate.btwDefaultModel);
+    if (btwDefaultModel) {
+      project.btwDefaultModel = btwDefaultModel;
+      if (typeof candidate.btwDefaultVariant === 'string' && candidate.btwDefaultVariant.trim().length > 0) {
+        project.btwDefaultVariant = candidate.btwDefaultVariant.trim();
+      }
+    }
     const iconBackground = normalizeIconBackground(candidate.iconBackground);
     if (candidate.iconBackground === null || iconBackground) project.iconBackground = iconBackground;
     if (typeof candidate.addedAt === 'number' && Number.isFinite(candidate.addedAt) && candidate.addedAt >= 0) {
@@ -97,4 +106,88 @@ export const sanitizeProjectRecords = (
     result.push(project);
   }
   return result;
+};
+
+export type ProjectMetaUpdate = {
+  label?: string;
+  icon?: string | null;
+  color?: string | null;
+  iconBackground?: string | null;
+  defaultAgent?: string | null;
+  defaultModel?: string | null;
+  defaultVariant?: string | null;
+  btwDefaultAgent?: string | null;
+  btwDefaultModel?: string | null;
+  btwDefaultVariant?: string | null;
+};
+
+export const applyProjectMeta = (project: ProjectEntry, meta: ProjectMetaUpdate): ProjectEntry => {
+  const updated = { ...project };
+  if (meta.label !== undefined) {
+    const trimmed = meta.label.trim();
+    if (trimmed) {
+      updated.label = trimmed;
+      updated.labelSource = 'manual';
+    }
+  }
+  if (meta.icon !== undefined) updated.icon = meta.icon;
+  if (meta.color !== undefined) updated.color = meta.color;
+  if (meta.iconBackground !== undefined) {
+    updated.iconBackground = normalizeIconBackground(meta.iconBackground);
+  }
+  if (meta.defaultAgent !== undefined) {
+    const normalized = parseNonEmptyTrimmedString(meta.defaultAgent, {});
+    if (normalized) {
+      updated.defaultAgent = normalized;
+    } else {
+      delete updated.defaultAgent;
+    }
+  }
+  if (meta.defaultModel !== undefined) {
+    const normalized = normalizeDefaultModel(meta.defaultModel);
+    if (normalized) {
+      updated.defaultModel = normalized;
+    } else {
+      delete updated.defaultModel;
+    }
+  }
+  if (meta.defaultVariant !== undefined) {
+    const trimmed = meta.defaultVariant?.trim();
+    if (trimmed) {
+      updated.defaultVariant = trimmed;
+    } else {
+      delete updated.defaultVariant;
+    }
+  }
+  if (!updated.defaultModel) {
+    delete updated.defaultVariant;
+  }
+  if (meta.btwDefaultAgent !== undefined) {
+    const normalized = parseNonEmptyTrimmedString(meta.btwDefaultAgent, {});
+    if (normalized) {
+      updated.btwDefaultAgent = normalized;
+    } else {
+      delete updated.btwDefaultAgent;
+    }
+  }
+  if (meta.btwDefaultModel !== undefined) {
+    const normalized = normalizeDefaultModel(meta.btwDefaultModel);
+    if (normalized) {
+      updated.btwDefaultModel = normalized;
+    } else {
+      delete updated.btwDefaultModel;
+    }
+  }
+  if (meta.btwDefaultVariant !== undefined) {
+    const trimmed = meta.btwDefaultVariant?.trim();
+    if (trimmed) {
+      updated.btwDefaultVariant = trimmed;
+    } else {
+      delete updated.btwDefaultVariant;
+    }
+  }
+  if (!updated.btwDefaultModel) {
+    delete updated.btwDefaultVariant;
+  }
+  return updated;
 };

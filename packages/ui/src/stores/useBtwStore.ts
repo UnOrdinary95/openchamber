@@ -22,7 +22,13 @@ export const btwModelAvailability = (
   };
 };
 
-export const resolveBtwSelection = ({ agents, savedAgent, savedModel, savedVariant, composerModel, composerVariant, isModelAvailable }: {
+export type BtwDefault = {
+  agent?: string;
+  model?: BtwModelSelection | null;
+  variant?: string | null;
+};
+
+export const resolveBtwSelection = ({ agents, savedAgent, savedModel, savedVariant, composerModel, composerVariant, isModelAvailable, defaults = [] }: {
   agents: readonly Pick<Agent, 'name' | 'hidden' | 'mode'>[];
   savedAgent: string | null;
   savedModel: BtwModelSelection | null;
@@ -30,17 +36,20 @@ export const resolveBtwSelection = ({ agents, savedAgent, savedModel, savedVaria
   composerModel: BtwModelSelection | null;
   composerVariant: string | null | undefined;
   isModelAvailable?: (model: BtwModelSelection) => boolean;
+  defaults?: readonly BtwDefault[];
 }): BtwSelection => {
   const selectable = agents.filter((agent) => !agent.hidden && (agent.mode === 'primary' || agent.mode === 'all'));
-  const agent = selectable.find((candidate) => candidate.name === savedAgent)
-    ?? selectable.find((candidate) => candidate.name === 'plan')
+  const isUsable = (model: BtwModelSelection | null | undefined): model is BtwModelSelection => (
+    model != null && (isModelAvailable === undefined || isModelAvailable(model))
+  );
+  const agent = [savedAgent, ...defaults.map((entry) => entry.agent), 'plan']
+    .map((name) => selectable.find((candidate) => candidate.name === name))
+    .find(Boolean)
     ?? selectable[0];
-  const savedUsable = savedModel !== null && (isModelAvailable === undefined || isModelAvailable(savedModel));
-  return {
-    agent: agent?.name,
-    model: savedUsable ? savedModel : composerModel,
-    variant: savedUsable ? savedVariant : composerVariant,
-  };
+  if (isUsable(savedModel)) return { agent: agent?.name, model: savedModel, variant: savedVariant };
+  const configured = defaults.find((entry) => isUsable(entry.model));
+  if (configured?.model) return { agent: agent?.name, model: configured.model, variant: configured.variant ?? undefined };
+  return { agent: agent?.name, model: composerModel, variant: composerVariant };
 };
 
 type BtwPanelUIState = {

@@ -36,6 +36,7 @@ import { SidebarFooter } from './sidebar/shell/SidebarFooter';
 import { SidebarSearchEmptyState } from './sidebar/shell/SidebarSearchEmptyState';
 import { SessionProjectCollection } from './sidebar/list/SessionProjectCollection';
 import type { SessionProjectListProps } from './sidebar/projects/SessionProjectScroller';
+import type { ProjectIdentitySaveData } from '@/components/sections/projects/useProjectIdentityForm';
 import { useUpdateStore } from '@/stores/useUpdateStore';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -366,15 +367,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
     [projects, editingProjectDialogId],
   );
 
-  const handleSaveProjectEdit = React.useCallback((data: {
-    label: string;
-    icon: string | null;
-    color: string | null;
-    iconBackground: string | null;
-    defaultAgent: string | null;
-    defaultModel: string | null;
-    defaultVariant: string | null;
-  }) => {
+  const handleSaveProjectEdit = React.useCallback((data: ProjectIdentitySaveData) => {
     if (!editingProjectDialogId) {
       return;
     }

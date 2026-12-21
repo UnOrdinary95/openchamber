@@ -63,6 +63,42 @@ describe('useBtwStore', () => {
     expect(resolveBtwSelection({ ...input, savedModel }).variant).toBe(undefined);
   });
 
+  test('uses the project default, then the global default, before the main composer', () => {
+    const project = { agent: 'build', model: { providerId: 'anthropic', modelId: 'astra' }, variant: 'low' };
+    const global = { agent: 'plan', model: { providerId: 'openai', modelId: 'terra' }, variant: 'high' };
+    expect(resolveBtwSelection({ ...input, defaults: [project, global] }))
+      .toEqual({ agent: 'build', model: project.model, variant: 'low' });
+    expect(resolveBtwSelection({ ...input, defaults: [{}, global] }))
+      .toEqual({ agent: 'plan', model: global.model, variant: 'high' });
+    expect(resolveBtwSelection({ ...input, defaults: [{}, {}] }))
+      .toEqual({ agent: 'plan', model: composerModel, variant: 'medium' });
+  });
+
+  test('a choice made in this BTW wins over the configured defaults', () => {
+    const savedModel = { providerId: 'one', modelId: 'selected' };
+    const defaults = [{ agent: 'build', model: { providerId: 'openai', modelId: 'terra' }, variant: 'high' }];
+    expect(resolveBtwSelection({ ...input, defaults, savedAgent: 'plan', savedModel, savedVariant: 'low' }))
+      .toEqual({ agent: 'plan', model: savedModel, variant: 'low' });
+  });
+
+  test('an unusable default falls through to the next level per field', () => {
+    const missing = { providerId: 'gone', modelId: 'model' };
+    const global = { agent: 'plan', model: { providerId: 'openai', modelId: 'terra' }, variant: 'high' };
+    const isModelAvailable = (model: { providerId: string }) => model.providerId !== 'gone';
+    expect(resolveBtwSelection({
+      ...input,
+      isModelAvailable,
+      defaults: [{ agent: 'removed', model: missing, variant: 'low' }, global],
+    })).toEqual({ agent: 'plan', model: global.model, variant: 'high' });
+    expect(resolveBtwSelection({ ...input, isModelAvailable, defaults: [{ model: missing, variant: 'low' }] }))
+      .toEqual({ agent: 'plan', model: composerModel, variant: 'medium' });
+  });
+
+  test('a default variant is not applied without its model', () => {
+    expect(resolveBtwSelection({ ...input, defaults: [{ agent: 'build', variant: 'high' }] }))
+      .toEqual({ agent: 'build', model: composerModel, variant: 'medium' });
+  });
+
   test('publishes BTW effort edits and cancellation without changing the parent', () => {
     const store = useSelectionStore.getState();
     const parent = 'selection-cleanup-parent';

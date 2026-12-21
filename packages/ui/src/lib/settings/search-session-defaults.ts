@@ -44,4 +44,28 @@ export const SESSION_DEFAULTS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     keywords: ['chats', 'chat', 'agent', 'no project'],
     isAvailable: (ctx) => !ctx.isVSCode && getChatsRoot() !== null,
   },
+  {
+    id: 'projects.btw-default-agent',
+    page: 'projects',
+    titleKey: 'settings.projects.page.field.btwAgent',
+    keywords: ['btw', 'side question', 'agent', 'default', 'project metadata'],
+  },
+  {
+    id: 'projects.btw-default-model',
+    page: 'projects',
+    titleKey: 'settings.projects.page.field.btwModel',
+    keywords: ['btw', 'side question', 'model', 'default', 'thinking', 'variant', 'reasoning', 'effort', 'project metadata'],
+  },
+  {
+    id: 'sessions.btw-default-model',
+    page: 'sessions',
+    titleKey: 'settings.openchamber.defaults.field.btwDefaultModel',
+    keywords: ['btw', 'side question', 'model', 'provider', 'thinking', 'reasoning', 'variant', 'effort'],
+  },
+  {
+    id: 'sessions.btw-default-agent',
+    page: 'sessions',
+    titleKey: 'settings.openchamber.defaults.field.btwDefaultAgent',
+    keywords: ['btw', 'side question', 'agent'],
+  },
 ];

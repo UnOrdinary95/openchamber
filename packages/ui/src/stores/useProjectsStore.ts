@@ -7,7 +7,6 @@ import type { ProjectEntry, SettingsUpdatePayload } from '@/lib/api/types';
 import type { DesktopSettings } from '@/lib/desktop';
 import { loadDesktopSettings, type SettingsSyncedDetail, updateDesktopSettings } from '@/lib/persistence';
 import { createProjectIdFromPath } from '@/lib/projectId';
-import { parseNonEmptyTrimmedString } from '@/lib/settings/parsers';
 import { getDeferredSafeStorage } from './utils/safeStorage';
 import { useDirectoryStore } from './useDirectoryStore';
 import { streamDebugEnabled } from '@/stores/utils/streamDebug';
@@ -23,7 +22,7 @@ import { z } from 'zod';
 import { requestOpenCodeTrust } from '@/lib/opencodeTrust';
 import { requestSessionProjectRegistration } from './session-project-request';
 import { registerLocalProjects } from '@/lib/locations/localProjectRoots';
-import { normalizeDefaultModel, normalizeIconBackground, sanitizeProjectIconImage, sanitizeProjectRecords } from './project-records';
+import { applyProjectMeta, sanitizeProjectIconImage, sanitizeProjectRecords, type ProjectMetaUpdate } from './project-records';
 
 const pickAutoColor = (projects: ProjectEntry[]): string => {
   const colorKeys: string[] = [...COLOR_PRESETS];
@@ -67,15 +66,7 @@ interface ProjectsStore {
   setActiveProject: (id: string) => void;
   setActiveProjectIdOnly: (id: string) => void;
   renameProject: (id: string, label: string) => void;
-  updateProjectMeta: (id: string, meta: {
-    label?: string;
-    icon?: string | null;
-    color?: string | null;
-    iconBackground?: string | null;
-    defaultAgent?: string | null;
-    defaultModel?: string | null;
-    defaultVariant?: string | null;
-  }) => void;
+  updateProjectMeta: (id: string, meta: ProjectMetaUpdate) => void;
   uploadProjectIcon: (id: string, file: File) => Promise<{ ok: boolean; error?: string }>;
   removeProjectIcon: (id: string) => Promise<{ ok: boolean; error?: string }>;
   discoverProjectIcon: (id: string, options?: { force?: boolean }) => Promise<{ ok: boolean; skipped?: boolean; reason?: string; error?: string }>;
@@ -435,6 +426,9 @@ const vscodeWorkspaceProjectsEqual = (left: ProjectEntry[], right: ProjectEntry[
       && leftProject.defaultAgent === rightProject.defaultAgent
       && leftProject.defaultModel === rightProject.defaultModel
       && leftProject.defaultVariant === rightProject.defaultVariant
+      && leftProject.btwDefaultAgent === rightProject.btwDefaultAgent
+      && leftProject.btwDefaultModel === rightProject.btwDefaultModel
+      && leftProject.btwDefaultVariant === rightProject.btwDefaultVariant
       && leftProject.addedAt === rightProject.addedAt
       && leftProject.lastOpenedAt === rightProject.lastOpenedAt
       && leftProject.sidebarCollapsed === rightProject.sidebarCollapsed
@@ -764,63 +758,12 @@ export const useProjectsStore = create<ProjectsStore>()(
       persistProjects(nextProjects, activeProjectId, get().manualProjectOrder);
     },
 
-    updateProjectMeta: (id: string, meta: {
-      label?: string;
-      icon?: string | null;
-      color?: string | null;
-      iconBackground?: string | null;
-      defaultAgent?: string | null;
-      defaultModel?: string | null;
-      defaultVariant?: string | null;
-    }) => {
+    updateProjectMeta: (id: string, meta: ProjectMetaUpdate) => {
       if (isVSCodeProjectsRuntime) {
         return;
       }
       const { projects, activeProjectId } = get();
-      const nextProjects = projects.map((project) => {
-        if (project.id !== id) return project;
-        const updated = { ...project };
-        if (meta.label !== undefined) {
-          const trimmed = meta.label.trim();
-          if (trimmed) {
-            updated.label = trimmed;
-            updated.labelSource = 'manual';
-          }
-        }
-        if (meta.icon !== undefined) updated.icon = meta.icon;
-        if (meta.color !== undefined) updated.color = meta.color;
-        if (meta.iconBackground !== undefined) {
-          updated.iconBackground = normalizeIconBackground(meta.iconBackground);
-        }
-        if (meta.defaultAgent !== undefined) {
-          const normalized = parseNonEmptyTrimmedString(meta.defaultAgent, {});
-          if (normalized) {
-            updated.defaultAgent = normalized;
-          } else {
-            delete updated.defaultAgent;
-          }
-        }
-        if (meta.defaultModel !== undefined) {
-          const normalized = normalizeDefaultModel(meta.defaultModel);
-          if (normalized) {
-            updated.defaultModel = normalized;
-          } else {
-            delete updated.defaultModel;
-          }
-        }
-        if (meta.defaultVariant !== undefined) {
-          const trimmed = meta.defaultVariant?.trim();
-          if (trimmed) {
-            updated.defaultVariant = trimmed;
-          } else {
-            delete updated.defaultVariant;
-          }
-        }
-        if (!updated.defaultModel) {
-          delete updated.defaultVariant;
-        }
-        return updated;
-      });
+      const nextProjects = projects.map((project) => (project.id === id ? applyProjectMeta(project, meta) : project));
       set({ projects: nextProjects });
       persistProjects(nextProjects, activeProjectId, get().manualProjectOrder);
     },

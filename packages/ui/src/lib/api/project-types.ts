@@ -17,6 +17,9 @@ export interface ProjectEntry {
   defaultAgent?: string;
   defaultModel?: string;
   defaultVariant?: string;
+  btwDefaultAgent?: string;
+  btwDefaultModel?: string;
+  btwDefaultVariant?: string;
   addedAt?: number;
   lastOpenedAt?: number;
   sidebarCollapsed?: boolean;
