@@ -236,6 +236,14 @@ describe('routing send rewrite', () => {
     expect(forwarded).toEqual([]);
   });
 
+  it('routes a page answer in an Auto session, and leaves a decline alone', async () => {
+    const { app, runtime, forwarded } = createApp({ autoSessions: new Set(['s1']) });
+    await request(app).post('/api/openchamber/render/answer').send({ sessionId: 's1', callId: 'c1', summary: 'Red', data: null }).expect(204);
+    await request(app).post('/api/openchamber/render/answer').send({ sessionId: 's1', callId: 'c2', declined: true }).expect(204);
+    expect(runtime.routeSend.mock.calls.map(([input]) => input.body.callId)).toEqual(['c1']);
+    expect(forwarded).toHaveLength(2);
+  });
+
   it('passes a form reply outside a routed session through as a stream', async () => {
     const { app, runtime, forwarded } = createApp();
     await request(app)

@@ -43,10 +43,13 @@ const hasHttpStatus = (cause: unknown): cause is { status: number } => cause !==
 const commandBodySchema = z.object({ name: z.string().trim().min(1), text: z.string().nullish() });
 const promptBodySchema = z.object({ text: z.string().nullish() });
 const formReplyBodySchema = z.object({ answer: z.record(z.string(), z.unknown()) });
+const pageAnswerBodySchema = z.object({ callId: z.string(), summary: z.string() });
 
 export const requestTextOf = (body: RoutingBody) => {
   const formReply = formReplyBodySchema.safeParse(body);
   if (formReply.success) return Object.values(formReply.data.answer).flat().join('\n').trim();
+  const pageAnswer = pageAnswerBodySchema.safeParse(body);
+  if (pageAnswer.success) return pageAnswer.data.summary.trim();
   const command = commandBodySchema.safeParse(body);
   if (command.success) {
     const args = command.data.text?.trim();

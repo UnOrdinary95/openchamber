@@ -99,7 +99,10 @@ Auto. There is no env gate — the feature shipped dark behind
   (`routeSend`) and switches the session onto the answer before the send is
   forwarded. So is `POST /api/session/:id/form/:formId/reply`: the answer
   resumes a turn, so it is routed on the values the user filled in, and a
-  failure answers with an error and leaves the form pending. Both sit ahead of
+  failure answers with an error and leaves the form pending. An answer to a
+  rendered page (`POST /api/openchamber/render/answer` with a `summary`) is
+  routed the same way on that summary; a decline or a draw report is not. All
+  sit ahead of
   the generic proxy, which replays a parsed body.
   The message queue calls `resolveAutoSelection` itself and applies the answer
   with the model/agent switches it already makes. For a scheduled item it
