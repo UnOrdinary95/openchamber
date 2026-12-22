@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:
 import { createRuntimeOpencodeClient, opencodeClient } from "@/lib/opencode/client"
 import type { ModelSelection, Session } from "@/lib/opencode/model"
 import { useConfigStore } from "@/stores/useConfigStore"
+import { answerRenderedPage } from "@/lib/renderPageAnswer"
 import { applyModelPickToRetry } from "./session-actions"
 import { ChildStoreManager } from "./child-store"
 import { setSyncRefs } from "./sync-refs"
@@ -42,6 +43,7 @@ beforeEach(() => {
   setSyncRefs(createRuntimeOpencodeClient({ baseUrl: "http://localhost" }), manager, DIRECTORY)
   manager.ensureChild(DIRECTORY, { bootstrap: false }).setState({ session: [session] })
   useSessionUIStore.setState({ currentSessionId: SESSION_ID })
+  useConfigStore.setState({ isConnected: true })
   useSelectionStore.setState({ sessionPickedModels: new Map() })
   composerOn("model-a")
   switches = []
@@ -106,5 +108,49 @@ describe("applyModelPickToRetry", () => {
     await expect(applyModelPickToRetry(SESSION_ID, DIRECTORY)).rejects.toThrow("switch refused")
 
     expect(useSelectionStore.getState().getSessionModelPick(SESSION_ID)).toEqual({ providerId: "provider", modelId: "model-b" })
+  })
+})
+
+describe("answering a rendered page", () => {
+  let steps: string[]
+  const answer = () => answerRenderedPage({ sessionId: SESSION_ID, callId: "call_page", summary: "Red", data: null })
+
+  beforeEach(() => {
+    steps = []
+    spyOn(opencodeClient, "getSession").mockImplementation(async () => session)
+    spyOn(opencodeClient, "switchSessionModel").mockImplementation(async (_id, model) => {
+      if (switchError) throw switchError
+      steps.push(`switch ${model.id}`)
+    })
+    spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () => {
+      steps.push("answer")
+      return Response.json({})
+    }, { preconnect: () => {} }))
+  })
+
+  test("puts the session on the composer's pick before the answer resumes the turn", async () => {
+    composerOn("model-b")
+    useSelectionStore.getState().pickSessionModel(SESSION_ID, "provider", "model-b")
+
+    await answer()
+
+    expect(steps).toEqual(["switch model-b", "answer"])
+    expect(useSelectionStore.getState().getSessionModelPick(SESSION_ID)).toBeNull()
+  })
+
+  test("only answers without an unsent pick", async () => {
+    await answer()
+
+    expect(steps).toEqual(["answer"])
+  })
+
+  test("sends no answer when the switch fails", async () => {
+    composerOn("model-b")
+    useSelectionStore.getState().pickSessionModel(SESSION_ID, "provider", "model-b")
+    switchError = new Error("switch refused")
+
+    await expect(answer()).rejects.toThrow("switch refused")
+
+    expect(steps).toEqual([])
   })
 })

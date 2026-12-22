@@ -847,7 +847,7 @@ function findSessionRecordAnywhere(sessionId: string, directory: string | undefi
     ?? useGlobalSessionsStore.getState().entityById.get(sessionId)
 }
 
-async function resolveBlockingRequestTarget(
+export async function resolveBlockingRequestTarget(
   sessionId: string,
   guessedDirectory: string | undefined,
 ): Promise<{ record: Session | undefined; directory: string | undefined }> {
@@ -2012,7 +2012,7 @@ function resolveFormSelection(record: Session | undefined, sessionId: string): F
   }
 }
 
-async function applyFormSelection(record: Session | undefined, sessionId: string, directory: string | undefined, runtimeKey: string): Promise<() => void> {
+export async function applyFormSelection(record: Session | undefined, sessionId: string, directory: string | undefined, runtimeKey: string): Promise<() => void> {
   if (sessionId === LOCATION_SCOPED_FORM_SESSION_ID) return () => {}
   const { model, agent } = resolveFormSelection(record, sessionId)
   if (!model && !agent) return () => {}

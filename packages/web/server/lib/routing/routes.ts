@@ -1,4 +1,5 @@
 import express from 'express';
+import { z } from 'zod';
 import { isAutoModel } from './defaults.js';
 import type { Application, Request, RequestHandler, Response } from '../shared/http-contracts.js';
 import type { JsonObject, JsonValue } from '../shared/json-values.js';
@@ -19,6 +20,8 @@ const hasIntegerStatus = (cause: unknown): cause is { status: number } => hasErr
 
 const CREATE_PATH = '/api/session';
 const MODEL_PATH = '/api/session/:sessionId/model';
+const PAGE_ANSWER_PATH = '/api/openchamber/render/answer';
+const pageAnswerSchema = z.object({ sessionId: z.string(), summary: z.string() });
 const SEND_PATHS = [
   '/api/session/:sessionId/prompt',
   '/api/session/:sessionId/command',
@@ -184,11 +187,18 @@ export function registerRoutingPromptRewrite(app: Application, runtime: RoutingR
     return (req, res, next) => (runtime.isAutoSession(req.params.sessionId) ? parsed(req, res, next) : next());
   };
 
-  app.post(SEND_PATHS, routedSendsOnly((req, res, next) => {
-    const sessionId = req.params.sessionId;
-    const directory = directoryOf(req);
-    runtime.routeSend({ sessionId, directory, body: req.body })
+  const route = (sessionId: string, req: Request<JsonValue | undefined>, res: Response, next: () => void) => {
+    runtime.routeSend({ sessionId, directory: directoryOf(req), body: req.body })
       .then(() => next())
       .catch((error) => sendError(res, error));
-  }));
+  };
+
+  app.post(SEND_PATHS, routedSendsOnly((req, res, next) => route(req.params.sessionId, req, res, next)));
+
+  const parsePageAnswer = express.json({ limit: '64kb' });
+  app.post<JsonValue | undefined>(PAGE_ANSWER_PATH, parsePageAnswer, (req, res, next) => {
+    const answer = pageAnswerSchema.safeParse(req.body).data;
+    if (!answer || !runtime.isAutoSession(answer.sessionId)) return next();
+    route(answer.sessionId, req, res, next);
+  });
 }
