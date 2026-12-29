@@ -1063,14 +1063,13 @@ describe('updateDesktopSettings', () => {
         favoriteAgents: ['plan'],
         recentEfforts: { 'openai/gpt-5': ['low'] },
         lastUsedEfforts: { 'openai/gpt-5': 'low', 'openai/gpt-5-mini': null },
-        customProviderIcons: {},
       });
     } finally {
       stop();
     }
   });
 
-  test('autosaves the first model preference change', async () => {
+  test('autosaves only the model preference that changed before the server lists are known', async () => {
     const saveCalls: Array<Partial<SettingsPayload>> = [];
     registerSettingsApi(async (changes) => {
       saveCalls.push(changes);
@@ -1084,17 +1083,40 @@ describe('updateDesktopSettings', () => {
 
       expect(saveCalls).toEqual([{
         favoriteModels: [{ providerID: 'anthropic', modelID: 'claude-haiku-4' }],
-        hiddenModels: [],
-        collapsedModelProviders: [],
-        recentModels: [],
-        recentAgents: [],
-        favoriteAgents: [],
-        recentEfforts: {},
-        lastUsedEfforts: {},
-        customProviderIcons: {},
       }]);
     } finally {
       stop();
+    }
+  });
+
+  test('sends a favorite whose save failed again with the next preference change', async () => {
+    const saveCalls: Array<Partial<SettingsPayload>> = [];
+    let online = false;
+    registerSettingsApi(async (changes) => {
+      if (!online) throw new Error('offline');
+      saveCalls.push(changes);
+      return changes as SettingsPayload;
+    });
+    const previousFetch = globalThis.fetch;
+    // SAFETY: only the HTTP fallback of the failed save calls this mock.
+    globalThis.fetch = (async () => new Response('', { status: 503 })) as unknown as typeof fetch;
+    const stop = startModelPrefsAutoSave();
+    const favoriteModels = [{ providerID: 'anthropic', modelID: 'claude-haiku-4' }];
+    const recentModels = [{ providerID: 'openai', modelID: 'gpt-5' }];
+
+    try {
+      useUIStore.setState({ favoriteModels });
+      await delay(300);
+      online = true;
+      useUIStore.setState({ recentModels });
+      await delay(300);
+      useUIStore.setState({ recentAgents: ['build'] });
+      await delay(300);
+
+      expect(saveCalls).toEqual([{ favoriteModels, recentModels }, { recentAgents: ['build'] }]);
+    } finally {
+      stop();
+      globalThis.fetch = previousFetch;
     }
   });
 
@@ -1679,14 +1701,6 @@ describe('unload lifecycle flush (#2197)', () => {
 
       expect(saveCalls).toEqual([{
         favoriteModels: [{ providerID: 'anthropic', modelID: 'claude-haiku-4' }],
-        hiddenModels: [],
-        collapsedModelProviders: [],
-        recentModels: [],
-        recentAgents: [],
-        favoriteAgents: [],
-        recentEfforts: {},
-        lastUsedEfforts: {},
-        customProviderIcons: {},
       }]);
     } finally {
       stopModelPrefs();
