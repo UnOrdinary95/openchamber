@@ -113,6 +113,30 @@ describe('settings runtime', () => {
     },
   );
 
+  it('keeps favorite and hidden models when an older client saves all nine model lists at once', async () => {
+    const { runtime, cleanup } = await createRuntime({
+      mergePersistedSettings: (current, changes) => ({ ...current, ...changes }),
+    });
+    const favoriteModels = [{ providerID: 'openai', modelID: 'gpt-6' }];
+    const hiddenModels = [{ providerID: 'openai', modelID: 'gpt-4' }];
+    const recentModels = [{ providerID: 'openai', modelID: 'gpt-5' }];
+    const grouped = {
+      favoriteModels: [], hiddenModels: [], collapsedModelProviders: [], customProviderIcons: {}, recentModels,
+      recentAgents: [], favoriteAgents: [], recentEfforts: {}, lastUsedEfforts: {},
+    };
+    try {
+      await runtime.persistSettings({ ...grouped, favoriteModels });
+      expect((await runtime.readSettingsFromDisk()).favoriteModels).toEqual(favoriteModels);
+      await runtime.persistSettings({ hiddenModels });
+      await runtime.persistSettings(grouped);
+      expect(await runtime.readSettingsFromDisk()).toMatchObject({ favoriteModels, hiddenModels, recentModels });
+      await runtime.persistSettings({ favoriteModels: [] });
+      expect((await runtime.readSettingsFromDisk()).favoriteModels).toEqual([]);
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('persists the mobile push suppression switch on the instance', async () => {
     const { runtime, settingsFilePath, cleanup } = await createRuntime({
       mergePersistedSettings: (current, changes) => ({ ...current, ...changes }),

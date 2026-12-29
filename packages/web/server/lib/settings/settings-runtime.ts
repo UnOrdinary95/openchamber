@@ -19,6 +19,7 @@ import { directoryReachability } from '../directory-reachability/index.js';
 import { createProjectValidation } from './project-validation.js';
 import { projectMembershipPaths, readProjectMembershipChanges } from './settings-projects.js';
 import { markChangesViewPick } from './settings-changes-view.js';
+import { withoutUnreadModelLists } from './settings-model-preferences.js';
 import { migrateSettingsDocument, migrateSettingsRemoveApprovedDirectories } from './settings-document-migrations.js';
 import { createMigratedSettingsReader } from './settings-migrated-reader.js';
 import { isBoolean, isString } from '../shared/object-guards.js';
@@ -943,7 +944,7 @@ export { readPersistedLocale } from './locale.js'; export const createSettingsRu
     const changes = resolveChanges(current);
     console.log('[persistSettings] Updating fields:', Object.keys(changes || {}).join(', ') || '(none)');
     const projectMembership = readProjectMembershipChanges(changes);
-    const sanitized = markChangesViewPick(sanitizeSettingsUpdate(changes));
+    const sanitized = markChangesViewPick(sanitizeSettingsUpdate(withoutUnreadModelLists(current, changes)));
     const refusedKeys: string[] = [];
     for (const key of Object.keys(sanitized)) {
       if (isDeviceSettingsKey(key)) {
