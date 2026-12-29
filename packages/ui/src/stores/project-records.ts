@@ -4,7 +4,7 @@ import { parseNonEmptyTrimmedString } from '@/lib/settings/parsers';
 
 const HEX_COLOR_PATTERN = /^#(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/;
 
-export const normalizeDefaultModel = (value: unknown): string | undefined => {
+const normalizeDefaultModel = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
   const separatorIndex = trimmed.indexOf('/');
@@ -12,7 +12,7 @@ export const normalizeDefaultModel = (value: unknown): string | undefined => {
   return trimmed;
 };
 
-export const normalizeIconBackground = (value: unknown): string | null => {
+const normalizeIconBackground = (value: unknown): string | null => {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return HEX_COLOR_PATTERN.test(trimmed) ? trimmed.toLowerCase() : null;
@@ -94,6 +94,9 @@ export const sanitizeProjectRecords = (
         project.btwDefaultVariant = candidate.btwDefaultVariant.trim();
       }
     }
+    if (candidate.btwDefaultAgent === null) project.btwDefaultAgent = null;
+    if (candidate.btwDefaultModel === null) project.btwDefaultModel = null;
+    if (candidate.btwDefaultVariant === null) project.btwDefaultVariant = null;
     const iconBackground = normalizeIconBackground(candidate.iconBackground);
     if (candidate.iconBackground === null || iconBackground) project.iconBackground = iconBackground;
     if (typeof candidate.addedAt === 'number' && Number.isFinite(candidate.addedAt) && candidate.addedAt >= 0) {
@@ -163,31 +166,16 @@ export const applyProjectMeta = (project: ProjectEntry, meta: ProjectMetaUpdate)
     delete updated.defaultVariant;
   }
   if (meta.btwDefaultAgent !== undefined) {
-    const normalized = parseNonEmptyTrimmedString(meta.btwDefaultAgent, {});
-    if (normalized) {
-      updated.btwDefaultAgent = normalized;
-    } else {
-      delete updated.btwDefaultAgent;
-    }
+    updated.btwDefaultAgent = parseNonEmptyTrimmedString(meta.btwDefaultAgent, {}) ?? null;
   }
   if (meta.btwDefaultModel !== undefined) {
-    const normalized = normalizeDefaultModel(meta.btwDefaultModel);
-    if (normalized) {
-      updated.btwDefaultModel = normalized;
-    } else {
-      delete updated.btwDefaultModel;
-    }
+    updated.btwDefaultModel = normalizeDefaultModel(meta.btwDefaultModel) ?? null;
   }
   if (meta.btwDefaultVariant !== undefined) {
-    const trimmed = meta.btwDefaultVariant?.trim();
-    if (trimmed) {
-      updated.btwDefaultVariant = trimmed;
-    } else {
-      delete updated.btwDefaultVariant;
-    }
+    updated.btwDefaultVariant = meta.btwDefaultVariant?.trim() || null;
   }
-  if (!updated.btwDefaultModel) {
-    delete updated.btwDefaultVariant;
+  if (updated.btwDefaultModel === null) {
+    updated.btwDefaultVariant = null;
   }
   return updated;
 };

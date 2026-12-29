@@ -55,7 +55,7 @@ const readProjectDefaults = (configDirectory: string): ProjectDefaults => {
     };
 };
 
-const toBtwDefault = (agent: string | undefined, model: string | undefined, variant: string | undefined): BtwDefault => {
+const toBtwDefault = (agent: string | null | undefined, model: string | null | undefined, variant: string | null | undefined): BtwDefault => {
     const parsed = parseModelIdentifier(normalizeOptionalString(model));
     return {
         agent: normalizeOptionalString(agent),

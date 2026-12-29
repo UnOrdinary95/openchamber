@@ -34,9 +34,9 @@ export interface SettingsProject {
   defaultAgent?: string;
   defaultModel?: string;
   defaultVariant?: string;
-  btwDefaultAgent?: string;
-  btwDefaultModel?: string;
-  btwDefaultVariant?: string;
+  btwDefaultAgent?: string | null;
+  btwDefaultModel?: string | null;
+  btwDefaultVariant?: string | null;
   addedAt?: number;
   lastOpenedAt?: number;
   sidebarCollapsed?: boolean;
@@ -234,6 +234,9 @@ export const createSettingsNormalizationRuntime = (dependencies: SettingsNormali
       if (btwDefaultAgent) project.btwDefaultAgent = btwDefaultAgent;
       if (btwDefaultModel && btwDefaultModel.includes('/')) project.btwDefaultModel = btwDefaultModel;
       if (btwDefaultModel && btwDefaultModel.includes('/') && btwDefaultVariant) project.btwDefaultVariant = btwDefaultVariant;
+      if (candidate.btwDefaultAgent === null) project.btwDefaultAgent = null;
+      if (candidate.btwDefaultModel === null) project.btwDefaultModel = null;
+      if (candidate.btwDefaultVariant === null) project.btwDefaultVariant = null;
       if (isFiniteNumber(addedAt) && addedAt >= 0) project.addedAt = addedAt;
       if (isFiniteNumber(lastOpenedAt) && lastOpenedAt >= 0) project.lastOpenedAt = lastOpenedAt;
 

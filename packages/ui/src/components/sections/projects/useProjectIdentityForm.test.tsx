@@ -135,6 +135,37 @@ describe('useProjectIdentityAutoSave', () => {
   });
 });
 
+test('renaming a project leaves out the /btw defaults the user did not touch', async () => {
+  const dom = installHookTestDom();
+  const root = createRoot(dom.container);
+  type Capture = { form?: ReturnType<typeof useProjectIdentityForm> };
+  const capture: Capture = {};
+  const Harness = ({ entry }: { entry: ProjectEntry }) => {
+    capture.form = useProjectIdentityForm(entry);
+    return null;
+  };
+  const render = (entry: ProjectEntry) => act(async () => root.render(
+    React.createElement(I18nProvider, null, React.createElement(Harness, { entry })),
+  ));
+  try {
+    await render(project('app', 'App', { btwDefaultAgent: 'plan' }));
+    await act(async () => { capture.form?.setName('Renamed'); });
+    await render(project('app', 'App', { btwDefaultAgent: 'plan', btwDefaultModel: 'openai/gpt-6' }));
+
+    const renamed = await capture.form?.prepareSaveData({ skipIconChanges: true });
+    expect(renamed?.label).toBe('Renamed');
+    expect(Object.keys(renamed ?? {}).filter((key) => key.startsWith('btw'))).toEqual([]);
+
+    await act(async () => { capture.form?.setBtwDefaultAgent(undefined); });
+    const cleared = await capture.form?.prepareSaveData({ skipIconChanges: true });
+    expect(cleared?.btwDefaultAgent).toBe(null);
+    expect(cleared).not.toHaveProperty('btwDefaultModel');
+  } finally {
+    await act(async () => root.unmount());
+    dom.restore();
+  }
+});
+
 describe('useProjectIdentityForm icon removal', () => {
   test('a removal that finishes after switching projects leaves the next project its icon background', async () => {
     const dom = installHookTestDom();

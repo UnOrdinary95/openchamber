@@ -177,6 +177,14 @@ describe("useProjectsStore default model and thinking level", () => {
     expect(useProjectsStore.getState().projects[0]?.defaultAgent).toBe(undefined)
   })
 
+  test("marks cleared /btw defaults with null so the server drops them", () => {
+    seed({ id: "project-a", path: "/repo", btwDefaultAgent: "plan", btwDefaultModel: "openai/gpt-6", btwDefaultVariant: "high" })
+
+    useProjectsStore.getState().updateProjectMeta("project-a", { btwDefaultAgent: null, btwDefaultModel: null })
+
+    expect(useProjectsStore.getState().projects[0]).toMatchObject({ btwDefaultAgent: null, btwDefaultModel: null, btwDefaultVariant: null })
+  })
+
   test("sanitizes a project default agent from settings", () => {
     useProjectsStore.getState().synchronizeFromSettings({
       projects: [{ id: "project-a", path: "/repo", defaultAgent: "  plan  " }],

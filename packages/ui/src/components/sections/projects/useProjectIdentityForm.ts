@@ -13,9 +13,9 @@ export type ProjectIdentitySaveData = {
   defaultAgent: string | null;
   defaultModel: string | null;
   defaultVariant: string | null;
-  btwDefaultAgent: string | null;
-  btwDefaultModel: string | null;
-  btwDefaultVariant: string | null;
+  btwDefaultAgent?: string | null;
+  btwDefaultModel?: string | null;
+  btwDefaultVariant?: string | null;
 };
 
 type EditableProject = Pick<
@@ -46,9 +46,9 @@ const identityOf = (project: EditableProject): ProjectIdentity => ({
   defaultAgent: project.defaultAgent,
   defaultModel: project.defaultModel,
   defaultVariant: project.defaultVariant,
-  btwDefaultAgent: project.btwDefaultAgent,
-  btwDefaultModel: project.btwDefaultModel,
-  btwDefaultVariant: project.btwDefaultVariant,
+  btwDefaultAgent: project.btwDefaultAgent ?? undefined,
+  btwDefaultModel: project.btwDefaultModel ?? undefined,
+  btwDefaultVariant: project.btwDefaultVariant ?? undefined,
 });
 
 const sameIdentity = (left: ProjectIdentity, right: ProjectIdentity): boolean => (
@@ -107,6 +107,7 @@ export const useProjectIdentityForm = (project: EditableProject) => {
   const formIdentityRef = React.useRef<ProjectIdentity>(EMPTY_IDENTITY);
   formIdentityRef.current = { label: name, icon, color, iconBackground, defaultAgent, defaultModel, defaultVariant, btwDefaultAgent, btwDefaultModel, btwDefaultVariant };
   const seededRef = React.useRef<{ projectId: string | null; identity: ProjectIdentity }>({ projectId: null, identity: EMPTY_IDENTITY });
+  const seededIdentity = seededRef.current.identity;
 
   React.useEffect(() => {
     const incoming = identityOf(project);
@@ -314,9 +315,12 @@ export const useProjectIdentityForm = (project: EditableProject) => {
       defaultAgent: defaultAgent ?? null,
       defaultModel: defaultModel ?? null,
       defaultVariant: defaultModel ? defaultVariant ?? null : null,
-      btwDefaultAgent: btwDefaultAgent ?? null,
-      btwDefaultModel: btwDefaultModel ?? null,
-      btwDefaultVariant: btwDefaultModel ? btwDefaultVariant ?? null : null,
+      // An untouched /btw default is omitted: null would clear one another client set meanwhile.
+      ...(btwDefaultAgent !== seededIdentity.btwDefaultAgent && { btwDefaultAgent: btwDefaultAgent ?? null }),
+      ...((btwDefaultModel !== seededIdentity.btwDefaultModel || btwDefaultVariant !== seededIdentity.btwDefaultVariant) && {
+        btwDefaultModel: btwDefaultModel ?? null,
+        btwDefaultVariant: btwDefaultModel ? btwDefaultVariant ?? null : null,
+      }),
     };
   }, [
     clearPendingUploadIcon,
@@ -334,6 +338,7 @@ export const useProjectIdentityForm = (project: EditableProject) => {
     pendingUploadIconFile,
     project,
     removeProjectIcon,
+    seededIdentity,
     t,
     uploadProjectIcon,
   ]);

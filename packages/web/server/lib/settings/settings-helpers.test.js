@@ -1401,6 +1401,28 @@ describe('project registry merge', () => {
     expect(afterEmpty.projects.map((entry) => entry.id)).toEqual(['a', 'b']);
   });
 
+  it('keeps stored /btw defaults a client omits and clears them only on null', () => {
+    const helpers = createProjectHelpers();
+    const btw = { btwDefaultAgent: 'plan', btwDefaultModel: 'openai/gpt-6', btwDefaultVariant: 'high' };
+    const stored = { projects: [project('a', '/work/alpha', btw)] };
+    const save = (extra) => helpers.mergePersistedSettings(stored, helpers.sanitizeSettingsUpdate({
+      projects: [project('a', '/work/alpha', extra)],
+    })).projects[0];
+
+    expect(save({ label: 'Alpha' })).toEqual({ id: 'a', path: '/work/alpha', label: 'Alpha', ...btw });
+    expect(save({ btwDefaultAgent: null })).toEqual({
+      id: 'a', path: '/work/alpha', btwDefaultModel: 'openai/gpt-6', btwDefaultVariant: 'high',
+    });
+    expect(save({ btwDefaultModel: null })).toEqual({ id: 'a', path: '/work/alpha', btwDefaultAgent: 'plan' });
+    expect(save({ btwDefaultVariant: null })).toEqual({
+      id: 'a', path: '/work/alpha', btwDefaultAgent: 'plan', btwDefaultModel: 'openai/gpt-6',
+    });
+    // The stored effort belongs to the stored model, so another model does not inherit it.
+    expect(save({ btwDefaultModel: 'openai/gpt-5' })).toEqual({
+      id: 'a', path: '/work/alpha', btwDefaultAgent: 'plan', btwDefaultModel: 'openai/gpt-5',
+    });
+  });
+
   it('applies explicit clears on matched entries while preserving metadata and newer icons', () => {
     const helpers = createProjectHelpers();
     const storedIcon = { mime: 'image/png', updatedAt: 200, source: 'custom' };

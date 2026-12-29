@@ -93,9 +93,23 @@ const toProjectList = (
   return (sanitized ?? raw).filter(isProjectRecord);
 };
 
+const mergeBtwDefaults = (stored: SettingsProject | undefined, incoming: SettingsProject): SettingsProject => {
+  const { btwDefaultAgent, btwDefaultModel, btwDefaultVariant, ...merged }: SettingsProject = incoming;
+  const agent = btwDefaultAgent === undefined ? stored?.btwDefaultAgent : btwDefaultAgent;
+  const model = btwDefaultModel === undefined ? stored?.btwDefaultModel : btwDefaultModel;
+  const storedVariant = model === stored?.btwDefaultModel ? stored?.btwDefaultVariant : undefined;
+  const variant = btwDefaultVariant === undefined ? storedVariant : btwDefaultVariant;
+  return {
+    ...merged,
+    ...(agent && { btwDefaultAgent: agent }),
+    ...(model && { btwDefaultModel: model }),
+    ...(model && variant && { btwDefaultVariant: variant }),
+  };
+};
+
 const mergeProjectEntry = (stored: SettingsProject | undefined, incoming: SettingsProject): SettingsProject => {
-  if (!stored) return incoming;
-  const merged: SettingsProject = { ...incoming };
+  const merged = mergeBtwDefaults(stored, incoming);
+  if (!stored) return merged;
   if (isFiniteTimestamp(stored.addedAt)) {
     merged.addedAt = stored.addedAt;
   }
@@ -179,7 +193,7 @@ export const mergePersistedProjects = (
     if (previous && removals.get(id) === version) {
       if (!add) return [];
       versions[id] = ++revision;
-      return [entry];
+      return [mergeProjectEntry(undefined, entry)];
     }
     return [mergeProjectEntry(previous ?? storedById.get(entry.id), entry)];
   });
